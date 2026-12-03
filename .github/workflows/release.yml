@@ -4,7 +4,7 @@ on:
   workflow_dispatch:
     inputs:
       tag:
-        description: Existing release tag to build and publish (for example, e.g. V2.0-pre6-eu33)
+        description: Existing release tag to build and publish (for example, V2.0-pre6-eu33)
         required: true
         type: string
 
@@ -17,7 +17,7 @@ jobs:
     steps:
       - uses: actions/checkout@v7
         with:
-          ref: refs/tags/${{ inputs.tag }}
+          ref: ${{ inputs.tag }}
           fetch-depth: 0
 
       - name: Validate release tag
