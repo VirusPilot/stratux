@@ -3,11 +3,12 @@
 
 # differences to upstream Stratux
 - use latest dump1090 v11.1 from FlightAware
-- enable image creation via GitHub actions
+- enable image creation via GitHub CI workflow
 - build bluez v5.88 from source
 - fix iOS BLE disconnects
 - added `AHRS Sentences over FLARM NMEA` switch
 - build rtl-sdr from latest osmocom sources
+- use latest golang version
 - enable GPS LED
 
 [![CI](https://github.com/stratux/stratux/actions/workflows/ci.yml/badge.svg)](https://github.com/stratux/stratux/actions/workflows/ci.yml)
