@@ -1,33 +1,38 @@
 name: CI
 
-# Controls when the workflow will run
 on:
-  # Allows you to run this workflow manually from the Actions tab
+  push:
+    branches:
+      - master
+    paths-ignore:
+      - '**.md'
   workflow_dispatch:
 
-# A workflow run is made up of one or more jobs that can run sequentially or in parallel
 jobs:
-  # This workflow contains a single job called "build"
   build:
-    # The type of runner that the job will run on
     runs-on: ubuntu-24.04-arm
-
-    # Steps represent a sequence of tasks that will be executed as part of the job
     steps:
-      # Checks-out your repository under $GITHUB_WORKSPACE, so your job can access it
       - uses: actions/checkout@v7
         with:
-          fetch-depth: 0 # fetch the full repository, necessary as the latest tag is used during the build of the deb
+          fetch-depth: 0 # Version detection uses the latest tag.
 
       - name: Update submodule
         run: git submodule update --init --recursive
 
-      - name: make ddpkg
-        run: make ddpkg
+      - name: Build image and Debian package
+        run: ./build.sh
+        working-directory: image_build
 
-      - uses: actions/upload-artifact@v7
+      - name: Upload Debian package
+        uses: actions/upload-artifact@v7
         with:
           name: stratux debian package
-          path: |
-            *.deb
+          path: image_build/pi-gen/stratux/*.deb
+          if-no-files-found: error
+
+      - name: Upload image build artifacts
+        uses: actions/upload-artifact@v7
+        with:
+          name: stratux release targets
+          path: image_build/pi-gen/deploy/*
           if-no-files-found: error

@@ -1,40 +1,59 @@
-name: Release
+name: Final release
 
-# Controls when the workflow will run
 on:
-  # and pushes to master
-  push:
-    branches:
-      - master
-    paths-ignore:
-      - '**.md'
-
-  # Allows you to run this workflow manually from the Actions tab
   workflow_dispatch:
+    inputs:
+      tag:
+        description: Existing release tag to build and publish (for example, e.g. V2.0-pre6-eu33)
+        required: true
+        type: string
+
+permissions:
+  contents: write
 
 jobs:
-  build_image:
+  release:
     runs-on: ubuntu-24.04-arm
-    permissions:
-      contents: write
-
     steps:
       - uses: actions/checkout@v7
         with:
-          fetch-depth: 0 # fetch the full repository, necessary as the latest tag is used during the build of the deb
+          ref: refs/tags/${{ inputs.tag }}
+          fetch-depth: 0
 
-      - name: Update submodule
+      - name: Validate release tag
+        env:
+          RELEASE_TAG: ${{ inputs.tag }}
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          git show-ref --verify --quiet "refs/tags/$RELEASE_TAG"
+          if [ "$(git describe --tags --abbrev=0)" != "$RELEASE_TAG" ]; then
+            echo "Version detection does not resolve to the selected tag: $RELEASE_TAG" >&2
+            exit 1
+          fi
+          if gh release view "$RELEASE_TAG" >/dev/null 2>&1; then
+            echo "A release already exists for $RELEASE_TAG" >&2
+            exit 1
+          fi
+
+      - name: Update submodules
         run: git submodule update --init --recursive
 
-      - name: build.sh
-        run: |
-          cd image_build
-          ./build.sh
+      - name: Build image and Debian package
+        run: ./build.sh
+        working-directory: image_build
 
-      - name: Upload release targets
-        uses: actions/upload-artifact@v7
-        with:
-          name: stratux release targets
-          path: |
-            image_build/pi-gen/deploy/*
-          if-no-files-found: error
+      - name: Publish release
+        env:
+          RELEASE_TAG: ${{ inputs.tag }}
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          shopt -s nullglob
+          images=(image_build/pi-gen/deploy/*.zip image_build/pi-gen/deploy/*.img image_build/pi-gen/deploy/*.img.gz image_build/pi-gen/deploy/*.img.xz)
+          packages=(image_build/pi-gen/stratux/*.deb)
+          if [ ${#images[@]} -eq 0 ] || [ ${#packages[@]} -eq 0 ]; then
+            echo "Expected an image and a Debian package" >&2
+            exit 1
+          fi
+          gh release create "$RELEASE_TAG" "${images[@]}" "${packages[@]}" --verify-tag --generate-notes
