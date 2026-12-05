@@ -1,15 +1,31 @@
 # Stratux images based on latest sources of this fork can be found here:
 - https://github.com/VirusPilot/stratux/actions, just select the latest workflow run and download the file under **Artifacts**
 
-# differences to upstream Stratux
-- use latest dump1090 v11.1 from FlightAware
-- enable image creation via GitHub CI workflow
-- build bluez v5.88 from source
-- fix iOS BLE disconnects
-- added `AHRS Sentences over FLARM NMEA` switch
-- build rtl-sdr from latest osmocom sources
-- use latest golang version
-- enable GPS LED
+# Differences from upstream Stratux
+
+This fork builds on [Stratux](https://github.com/stratux/stratux), retaining its
+EU, US, and worldwide receiver capabilities while adding the following changes:
+
+### Receiver and device support
+
+- Uses FlightAware's dump1090 v11.1 for 1090 MHz reception.
+- Builds RTL-SDR from Osmocom sources for the image and Docker build environment.
+- Enables the GNSS LED and includes [rush0815](https://github.com/rush0815)'s
+  alternative GNSS/AHRS page.
+
+### Connectivity and output
+
+- Builds BlueZ 5.88 from source and includes changes addressing iOS Bluetooth LE
+  disconnects.
+- Adds an **AHRS Sentences over FLARM NMEA** setting to control attitude sentence
+  output alongside FLARM NMEA traffic.
+
+### Build and distribution
+
+- Builds Raspberry Pi images using GitHub Actions; images are available as
+  workflow artifacts at the link above.
+- Downloads the current Go release for the Docker build environment. The exact
+  toolchain and unpinned RTL-SDR source can therefore vary between builds.
 
 [![CI](https://github.com/stratux/stratux/actions/workflows/ci.yml/badge.svg)](https://github.com/stratux/stratux/actions/workflows/ci.yml)
 [![](https://dcbadge.limes.pink/api/server/D9NQ6xe4nF)](https://discord.gg/D9NQ6xe4nF)
